@@ -3,9 +3,14 @@ name: Daily AI News Digest
 # Runs Horizon (the AI news radar) inside this repo every morning,
 # turns the newest Chinese digest into a blog post, and publishes it.
 # The standalone ai-news-radar repo is no longer needed once this works.
+#
+# Triggered ONLY by workflow_dispatch, from an external timer on the
+# assistant's VM at 07:23 Beijing daily. GitHub's own schedule trigger
+# proved unreliable for this repo: the 07:23 runs fired 4-5 hours late
+# (Nov 28 at 12:45, Nov 29 at 11:48 Beijing), so the post was missing
+# every morning. Do NOT re-add a schedule trigger here; the external
+# timer is the single generation time point.
 on:
-  schedule:
-    - cron: '23 23 * * *'
   workflow_dispatch:
 
 # Only one run at a time. The 07:40 check triggers a manual run when the
