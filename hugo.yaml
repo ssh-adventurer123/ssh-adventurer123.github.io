@@ -58,6 +58,9 @@ menu:
     - name: 开源项目
       url: /categories/projects/
       weight: 15
+    - name: 读物
+      url: /categories/readings/
+      weight: 16
     - name: 每日AI动态
       url: /categories/daily-ai-news/
       weight: 17
