@@ -9,9 +9,20 @@ public Atom feed (https://www.producthunt.com/feed, no auth), most relevant
 to the user's interests (AI tools, coding agents, LLM apps, Vibe Coding,
 developer tools), with no repeats.
 
+IMPORTANT: the feed's <published> is the listing CREATION date, not the
+launch date — makers create a listing days or weeks before launch day
+(e.g. overads.io was created 2026-10-20 but launched 2026-11-28), so
+filtering on <published> misses almost every launch. Recency is judged
+on <updated> instead: a product gets upvotes/comments all launch day,
+so its <updated> is within hours of launch. Verified 2026-11-29: of the
+28 Nov-28 launches in the feed, 26 had <updated> within 24h, while
+<published> within 24h caught 0 — which is why the Nov-29 post had no
+Product Hunt section at all.
+
 How it works:
   1. Fetch the Product Hunt Atom feed (50 entries, ordered by recent
-     activity); keep entries published in the last 24 hours.
+     activity); keep entries whose last activity (<updated>) is in the
+     last 24 hours — that is the launch-day signal, not <published>.
   2. Drop products already published in the last 7 days of blog posts
      (matched by product page slug).
   3. One Groq call ranks the rest and picks the top 3-5 (Chinese names +
@@ -87,12 +98,16 @@ def fetch_products():
         pm = re.search(r"<p[^>]*>(.*?)</p>", content, re.DOTALL | re.IGNORECASE)
         tagline = strip_tags(pm.group(1)) if pm else ""
         published = (entry.findtext("atom:published", "", ATOM_NS) or "").strip()
+        updated = (entry.findtext("atom:updated", "", ATOM_NS) or "").strip()
         products.append({
             "slug": slug,
             "name": name,
             "url": url,
             "tagline": tagline,
             "published": published,
+            # <published> is the listing creation date; <updated> is the
+            # last activity (upvotes/comments), which tracks launch day.
+            "updated": updated or published,
         })
     return products
 
@@ -128,8 +143,10 @@ def groq_rank(candidates, api_key: str):
     """One Groq call: pick the top 3-5 most relevant products. Returns list of dicts."""
     items_text = []
     for i, p in enumerate(candidates):
+        # Show the launch-day activity date, not the creation date.
+        shown = (p.get("updated") or p["published"])[:10]
         items_text.append(
-            f"[{i}] slug={p['slug']} published={p['published'][:10]}\n"
+            f"[{i}] slug={p['slug']} launched={shown}\n"
             f"Name: {p['name']}\nTagline: {p['tagline']}"
         )
     prompt = (
@@ -177,7 +194,8 @@ def groq_rank(candidates, api_key: str):
             "name_zh": entry.get("name_zh") or product["name"],
             "reason": entry.get("reason") or "",
             "url": product["url"],
-            "published": product["published"],
+            # Display the launch-day activity date, not creation date.
+            "published": product.get("updated") or product["published"],
         })
         if len(result) >= PICK_COUNT:
             break
@@ -221,7 +239,8 @@ def fallback_pick(candidates):
             "name_zh": p["name"],
             "reason": p["tagline"],
             "url": p["url"],
-            "published": p["published"],
+            # Display the launch-day activity date, not creation date.
+            "published": p.get("updated") or p["published"],
         })
     return result
 
@@ -365,10 +384,13 @@ def main() -> int:
     cutoff = datetime.now(timezone.utc) - timedelta(hours=HOURS)
     recent = []
     for p in all_products:
-        pub = parse_time(p["published"])
-        if pub is not None and pub >= cutoff:
+        # Recency = last activity (<updated>), which tracks launch day.
+        # <published> is the listing creation date and is usually days
+        # or weeks before launch, so it must NOT be used here.
+        act = parse_time(p.get("updated") or p["published"])
+        if act is not None and act >= cutoff:
             recent.append(p)
-    print(f"WINDOW {len(recent)} launched in the last {HOURS}h")
+    print(f"WINDOW {len(recent)} active in the last {HOURS}h (by <updated>)")
 
     seen = load_seen_slugs(posts_dir, today)
     fresh = [p for p in recent if p["slug"] not in seen]
