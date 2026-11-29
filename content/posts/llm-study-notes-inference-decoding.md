@@ -14,6 +14,44 @@ description: "大模型推理第六步：解码，贪心、温度、top-k、top-
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.13 | 0.07 | 0.08 | 0.08 | **0.35** | 0.10 | 0.15 | 0.04 |
 
+
+## 自回归生成：预测、选词、接回去
+
+第五步只给出了一个分布，可我们用大模型时，看到的是它写出了一整段话。从“一个分布”到“一整段话”，中间只差两步：**从分布里挑一个 token，再把它接回输入，接着预测下一个。**一直重复，直到模型生成一个表示结束的 token。
+
+这种“用自己刚才的输出作为下一步的输入”的方式，叫**自回归生成**。每一圈做三件事：
+
+1. **前向**：把已有的 token 送进模型，得到下一个 token 的分布。
+2. **选词**：按某种规则从分布里挑出一个 token。
+3. **接回去**：把它接到已有 token 的末尾。
+
+直到挑出的是结束标记（第一步的小模型里是句号“。”，真实模型里是 `<eos>` 这类特殊 token），或者达到了设定的最大长度，循环停止。
+
+用第一步那个小模型，从空白开始，每次挑概率最大的词，点按钮一步步走：
+
+<div style="border:1px solid #888;padding:14px;border-radius:8px;">
+<button onclick="showArStep(0)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 1 步</button>
+<button onclick="showArStep(1)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 2 步</button>
+<button onclick="showArStep(2)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 3 步</button>
+<button onclick="showArStep(3)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 4 步</button>
+<button onclick="resetArSteps()" style="padding:6px 12px;margin:2px;cursor:pointer;">重置</button>
+<div class="ar-step" id="ar-0" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>第 1 步：</strong>模型看的两个词是“。 。”，概率最大的下一个词是“我”（0.416），现在的句子是“我”。</div>
+<div class="ar-step" id="ar-1" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>第 2 步：</strong>模型看的两个词是“。 我”，概率最大的下一个词是“吃”（0.398），现在的句子是“我 吃”。</div>
+<div class="ar-step" id="ar-2" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>第 3 步：</strong>模型看的两个词是“我 吃”，概率最大的下一个词是“苹果”（0.501），现在的句子是“我 吃 苹果”。注意：这里的“吃”是第 2 步模型自己生成的，每一步的输出都成为下一步输入的一部分，这就是“自回归”的意思。</div>
+<div class="ar-step" id="ar-3" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>第 4 步：</strong>模型看的两个词是“吃 苹果”，概率最大的下一个词是“。”（接近 1），现在的句子是“我 吃 苹果 。”，遇到句号，停下来。</div>
+</div>
+<script>
+function showArStep(i){
+  document.querySelectorAll('.ar-step').forEach(function(e,j){ e.style.display = (j<=i) ? 'block':'none'; });
+}
+function resetArSteps(){
+  document.querySelectorAll('.ar-step').forEach(function(e){ e.style.display='none'; });
+}
+</script>
+
+4 次前向，生成了一句“我 吃 苹果 。”。从“小狗”开始，贪心永远是“小狗 吃 骨头 。”;从“你 学”开始，永远是“你 学 推理 。”。为什么生成 n 个词这么慢，见第七步。
+
+
 ## 贪心解码：永远选概率最高的
 
 最简单的办法：每次选概率最高的词。
@@ -23,6 +61,8 @@ $\text{下一个词} = \arg\max_i P(w_i)$
 这里选词 5，概率 0.35。拼回序列变成“猫 吃 鱼 词5”，再跑一遍模型，生成下下个词。
 
 优点是确定、可复现；缺点是容易重复、死板。写文章、聊天不会只用贪心。
+
+代价用第一步小模型的数字看得最清楚：第 3 步苹果的概率是 0.501，香蕉是 0.499，几乎一样，可贪心永远选苹果，“我 吃 香蕉”这句完全合理的话，它一辈子也说不出来。同样，“你”开头的句子（概率 0.25）、“小猫”开头的句子，也都不会出现。分布里明明有很多种可能，贪心只取了其中一条。在大模型里，贪心还有一个出名的毛病：容易陷入重复，同一句话说了又说，因为一旦进入某个“高概率”的套路，下一步最可能的又是同一个套路。
 
 ## 温度：一个滑杆，控制随机程度
 
@@ -70,11 +110,23 @@ $\text{Softmax}\left(\frac{z_i}{T}\right)$
 })();
 </script>
 
+用第一步的小模型算一遍，句子开头的分布随温度怎么变（只列前 4 个词）：
+
+| 温度 | 我 | 你 | 小猫 | 小狗 |
+| --- | --- | --- | --- | --- |
+| $T = 0.3$ | 0.782 | 0.143 | 0.037 | 0.037 |
+| $T = 1$ | 0.416 | 0.25 | 0.167 | 0.167 |
+| $T = 3$ | 0.29 | 0.245 | 0.214 | 0.214 |
+
+$T$ 小于 1，logit 之间的差距被放大，高的更高、低的更低，分布变“尖”，采样的结果越来越接近贪心；$T$ 趋于 0 时就是贪心。$T$ 大于 1，差距被缩小，分布变“平”，冷门的词也有了不小的机会。$T = 3$ 时前 4 个词加起来只有 0.963，剩下的 0.037 分给了另外 10 个词。
+
 一句话记：**温度越低越确定，温度越高越随机。** 温度 0 就是贪心。
 
 ## 采样：不直接选，而是按概率抽
 
 采样是从概率分布里随机抽一个词，概率高的更容易被抽到，但不是一定被抽到。直接采样的问题是：概率很小的词偶尔也会被抽到，抽到一个烂词，后面全歪了。所以要先把分布切掉一块，再采样。
+
+用第一步的小模型从空白开始采样 5 次，$T = 1$ 时得到：你 吃 苹果 。 / 小猫 喜欢 鱼 。 / 你 学 推理 。 / 小狗 吃 骨头 。 / 小狗 吃 骨头 。句子一下子丰富了。$T = 0.3$ 时偏向高概率的句子；$T = 3$ 时 5 句话里出现了一句“小狗 小猫 骨头 。”:第二个词本该是“吃”或“喜欢”，却抽中了一个在那个位置几乎不可能的词。温度太高，就会这样胡言乱语。（采样每次的结果都不一样，这里是那本书跑出来的其中一次。）
 
 ### top-k：只留前 k 个
 
