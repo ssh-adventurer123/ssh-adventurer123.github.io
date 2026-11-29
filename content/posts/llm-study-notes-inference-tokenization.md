@@ -250,6 +250,155 @@ class Tokenizer:
 
 </details>
 
+
+## 编号之后：ID 怎么变成向量
+
+分词到这里，文字已经变成了编号：“猫 吃 鱼”变成了 1 行 × 3 列的 ID 表 [12, 45, 78]。但编号只是词表里的位置，像学号。模型要做的是乘法、加法、点积，拿学号来算没有意义。
+
+这一节回答：**怎么把一个编号，变成一个能参与计算、而且带着含义的向量？**答案是查一张表。这张表叫**嵌入表**，查出来的向量叫**词嵌入**。
+
+下面这一节统一换成 TinyLM 的例子，词表 V = 6，嵌入维度 d = 4，词和编号固定如下，全节通用（和上面“猫 吃 鱼”的词表不是同一张表，数字不要混着看）：
+
+| 词 | 我 | 爱 | 学 | AI | 推理 | &lt;eos&gt; |
+| --- | --- | --- | --- | --- | --- | --- |
+| 编号 id | 0 | 1 | 2 | 3 | 4 | 5 |
+
+### 为什么不能直接用编号，也不能用独热向量
+
+**（1）直接用编号：数字自带了假的大小和距离。**算一下距离：推理 − 爱 = 4 − 1 = **3**，AI − 爱 = 3 − 1 = **2**，推理 − AI = 4 − 3 = **1**。按编号看，“推理”和“AI”只差 1，很近；“爱”离它们很远。大小也一样假：推理的编号 4 是爱的编号 1 的 4 倍。这些关系完全是分词时编号的顺序碰巧造成的，没有任何语言上的意义。模型拿编号直接做乘法、加法，就会把这些虚假关系当真。
+
+**（2）独热向量：平等得过了头，而且太长。**词表有 V 个 token，就用一个 V 维向量，第 id 位是 1，其余全是 0。TinyLM 里，“爱”（编号 1）就是 (0, 1, 0, 0, 0, 0)。这样所有 token 一律平等，没有谁大谁小。但任意两个不同的独热向量，点积都是 0：爱 · 学 = 0×0 + 1×0 + 0×1 + 0×0 + 0×0 + 0×0 = **0**，我 · 爱 = 1×0 + 0×1 + 0×0 + 0×0 + 0×0 + 0×0 = **0**，余弦相似度也是 0。在独热向量眼里，任意两个词的距离都一模一样，没有“相近”的概念。而且向量太长：Llama-3 的词表有 128256 个 token，每个独热向量就有 128256 维，几乎全是 0。
+
+我们想要的折中是：**每个 token 一个不太长的向量（玩具模型是 4 维，大模型比如 4096 维），每一维都是可以调整的实数，意思相近的 token，向量也相近。**这就是下面要讲的嵌入表。
+
+### 查表就是矩阵乘法
+
+准备一张 V 行、d 列的表 E，叫嵌入表。第 i 行就是编号为 i 的 token 的向量。要把编号变成向量，就取出表里对应的那一行：
+
+$x = E[id]$
+
+**1. 准备两张表（形状先对上）**
+
+左边是“爱”的独热向量 v，形状 1 × 6，只有第 1 列是 1，其余全是 0：
+
+| v = | 0 | **1** | 0 | 0 | 0 | 0 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+右边是嵌入表 E，形状 6 × 4：
+
+|  | 第 1 列 | 第 2 列 | 第 3 列 | 第 4 列 |  |
+| --- | --- | --- | --- | --- | --- |
+| 第 0 行 | 0.7 | −0.6 | −0.9 | 0.3 | ← 我 |
+| 第 1 行 | **−0.3** | **−0.1** | **−0.8** | **−0.2** | ← 爱 |
+| 第 2 行 | 0.3 | −0.3 | 0.6 | 0.6 | ← 学 |
+| 第 3 行 | 0.4 | 0.8 | 0.4 | −0.6 | ← AI |
+| 第 4 行 | 0.7 | 0.3 | −0.8 | −0.4 | ← 推理 |
+| 第 5 行 | −0.6 | 0.9 | 0.4 | 0.8 | ← &lt;eos&gt; |
+
+形状检查：**(1 × 6) × (6 × 4) = (1 × 4)**，结果必然是一个 1 行 4 列的向量。
+
+**2. 逐列点积计算（“行乘列”法则）**
+
+矩阵乘法的规则是：用左边的“行”，去挨个点乘右边的“每一列”。因为右边有 4 列，我们就做 4 次点积，算出结果的 4 个数字。点按钮一格一格看：
+
+<div style="border:1px solid #888;padding:14px;border-radius:8px;">
+<button onclick="showMmStep(0)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 1 个数</button>
+<button onclick="showMmStep(1)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 2 个数</button>
+<button onclick="showMmStep(2)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 3 个数</button>
+<button onclick="showMmStep(3)" style="padding:6px 12px;margin:2px;cursor:pointer;">第 4 个数</button>
+<button onclick="showMmStep(3)" style="padding:6px 12px;margin:2px;cursor:pointer;">全部完成</button>
+<button onclick="resetMmSteps()" style="padding:6px 12px;margin:2px;cursor:pointer;">重置</button>
+<div class="emb-mm-step" id="emb-mm-0" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>算结果第 1 个数（v 乘以 E 的第 1 列）：</strong><br>(0 × 0.7) + (<strong>1 × −0.3</strong>) + (0 × 0.3) + (0 × 0.4) + (0 × 0.7) + (0 × −0.6) = <strong>−0.3</strong><br>只有乘 1 的那一项留了下来，等于 E 第 1 行、第 1 列的数。</div>
+<div class="emb-mm-step" id="emb-mm-1" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>算结果第 2 个数（v 乘以 E 的第 2 列）：</strong><br>(0 × −0.6) + (<strong>1 × −0.1</strong>) + (0 × −0.3) + (0 × 0.8) + (0 × 0.3) + (0 × 0.9) = <strong>−0.1</strong></div>
+<div class="emb-mm-step" id="emb-mm-2" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>算结果第 3 个数（v 乘以 E 的第 3 列）：</strong><br>(0 × −0.9) + (<strong>1 × −0.8</strong>) + (0 × 0.6) + (0 × 0.4) + (0 × −0.8) + (0 × 0.4) = <strong>−0.8</strong></div>
+<div class="emb-mm-step" id="emb-mm-3" style="display:none;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;"><strong>算结果第 4 个数（v 乘以 E 的第 4 列）：</strong><br>(0 × 0.3) + (<strong>1 × −0.2</strong>) + (0 × 0.6) + (0 × −0.6) + (0 × −0.4) + (0 × 0.8) = <strong>−0.2</strong></div>
+<div id="emb-mm-final" style="display:none;"><p>把这 4 个数拼起来，最终结果是 [−0.3, −0.1, −0.8, −0.2]。抬头对照一下上面矩阵 E 的第 1 行（爱）——<strong>一模一样，一个小数点都不差。</strong></p><p style="text-align:center;font-size:18px;"><strong>onehot(id) · E = E 的第 id 行</strong></p></div>
+</div>
+<script>
+function showMmStep(i){
+  var els=document.querySelectorAll('.emb-mm-step');
+  els.forEach(function(e,j){ e.style.display = (j<=i) ? 'block':'none'; });
+  document.getElementById('emb-mm-final').style.display = (i>=3) ? 'block':'none';
+}
+function resetMmSteps(){
+  document.querySelectorAll('.emb-mm-step').forEach(function(e){ e.style.display='none'; });
+  document.getElementById('emb-mm-final').style.display='none';
+}
+function showTrain(which){
+  document.getElementById('emb-train-before').style.display = (which==='before') ? 'block':'none';
+  document.getElementById('emb-train-after').style.display = (which==='after') ? 'block':'none';
+}
+</script>
+
+**3. 推广到一整句话（多行同时乘）**
+
+如果输入不是一个词，而是一句话，比如“我爱学 AI”（4 个词，编号 [0, 1, 2, 3]）：把 4 个词的独热向量上下叠在一起，变成一个 4 × 6 的大矩阵（每行一个词），乘以 6 × 4 的 E，得到 4 × 4 的 X。形状检查：**(4 × 6) × (6 × 4) = (4 × 4)**。
+
+|  | 第 1 列 | 第 2 列 | 第 3 列 | 第 4 列 |  |
+| --- | --- | --- | --- | --- | --- |
+| 第 0 行 | 0.7 | −0.6 | −0.9 | 0.3 | ← 我 |
+| 第 1 行 | −0.3 | −0.1 | −0.8 | −0.2 | ← 爱 |
+| 第 2 行 | 0.3 | −0.3 | 0.6 | 0.6 | ← 学 |
+| 第 3 行 | 0.4 | 0.8 | 0.4 | −0.6 | ← AI |
+
+这张 X 和直接查表完全相同：第 0 行是 E 的第 0 行，第 1 行是 E 的第 1 行，依此类推。一句话有 s 个 token，查表的结果就是 s × d 的矩阵，每一行是一个 token 的向量。这就是模型真正的输入，后面所有的计算都从这里开始。
+
+**这告诉我们两件事。第一，嵌入层就是一个线性层：没有偏置，输入是独热向量，权重矩阵就是 E。**所以它的参数可以和其他权重一样，用反向传播和梯度下降来训练。**第二，实际计算时从不真的去乘那个几乎全是 0 的独热向量。**那样做 V 倍的乘法，结果却只是取一行。直接取行，又快又省。反向传播时也一样：一个 token 的梯度只会加回到它自己那一行上。上面这句“我爱学 AI”里，只有第 0、1、2、3 行收到梯度，第 4 行（推理）和第 5 行（&lt;eos&gt;）这一步收不到梯度，原样不动。
+
+### 嵌入是学出来的
+
+TinyLM 的嵌入表是随机生成的，“我”的向量 (0.7, −0.6, −0.9, 0.3) 没有任何含义。嵌入里的“含义”从哪来？从训练来。
+
+**在一份很小的语料上真正训练一个模型。**语料是 16 种简单的句子，有的重复几遍，一共 14 个不同的词（含句号）：小猫 吃 鱼 · 小狗 吃 骨头 · 我 吃 苹果 · 我 吃 香蕉 · 你 学 推理 · 我 喜欢 小猫 · 我 学 AI ……
+
+模型的任务是：**看前两个词，预测下一个词。**比如看到“小猫 吃”，要预测“鱼”。它的结构是：两个词各查一次嵌入表（每个词 8 维），拼成 16 维，经过一个线性层和 ReLU，再经过一个线性层，得到 14 个词的打分，用交叉熵训练。下一讲会细讲这个“预测下一个词”的任务，这里只关心训练完以后，嵌入表变成了什么样。
+
+**训练前后：最像的词变了。**点下面切换，看同一个词在训练前和训练后，和谁最像（余弦相似度，在 8 维里算的）：
+
+<div style="border:1px solid #888;padding:14px;border-radius:8px;">
+<button onclick="showTrain('before')" style="padding:6px 12px;margin:2px;cursor:pointer;">训练前</button>
+<button onclick="showTrain('after')" style="padding:6px 12px;margin:2px;cursor:pointer;">训练后</button>
+<div id="emb-train-before">
+<table style="border-collapse:collapse;text-align:center;">
+<tr><th style="border:1px solid #888;padding:6px 10px;">词</th><th style="border:1px solid #888;padding:6px 10px;">最像的第 1 个</th><th style="border:1px solid #888;padding:6px 10px;">第 2 个</th><th style="border:1px solid #888;padding:6px 10px;">第 3 个</th></tr>
+<tr><th style="border:1px solid #888;padding:6px 10px;">苹果</th><td style="border:1px solid #888;padding:6px 10px;">学 0.67</td><td style="border:1px solid #888;padding:6px 10px;">香蕉 0.33</td><td style="border:1px solid #888;padding:6px 10px;">你 0.27</td></tr>
+<tr><th style="border:1px solid #888;padding:6px 10px;">我</th><td style="border:1px solid #888;padding:6px 10px;">骨头 0.69</td><td style="border:1px solid #888;padding:6px 10px;">推理 0.47</td><td style="border:1px solid #888;padding:6px 10px;">吃 0.39</td></tr>
+</table>
+<p>训练前，嵌入是随机数，和“苹果”最像的是“学”，毫无道理；和“我”最像的是“骨头”，也是碰巧。</p>
+</div>
+<div id="emb-train-after" style="display:none;">
+<table style="border-collapse:collapse;text-align:center;">
+<tr><th style="border:1px solid #888;padding:6px 10px;">词</th><th style="border:1px solid #888;padding:6px 10px;">最像的第 1 个</th><th style="border:1px solid #888;padding:6px 10px;">第 2 个</th><th style="border:1px solid #888;padding:6px 10px;">第 3 个</th></tr>
+<tr><th style="border:1px solid #888;padding:6px 10px;">苹果</th><td style="border:1px solid #888;padding:6px 10px;background:#ffe08a;">香蕉 0.99</td><td style="border:1px solid #888;padding:6px 10px;background:#ffe08a;">鱼 0.97</td><td style="border:1px solid #888;padding:6px 10px;background:#ffe08a;">AI 0.93</td></tr>
+<tr><th style="border:1px solid #888;padding:6px 10px;">我</th><td style="border:1px solid #888;padding:6px 10px;background:#ffe08a;">你 0.64</td><td style="border:1px solid #888;padding:6px 10px;">骨头 0.33</td><td style="border:1px solid #888;padding:6px 10px;">推理 0.28</td></tr>
+</table>
+<p>训练后，和“苹果”最像的变成了“香蕉”“鱼”“AI”；和“我”最像的变成了“你”。</p>
+</div>
+</div>
+
+**为什么会聚在一起。**苹果、香蕉、鱼、骨头、AI、推理在语料里的“作用”完全一样：都出现在句子的末尾，前面是“吃”“学”“喜欢”，后面跟着句号。模型用前两个词预测下一个词，当这些词作为前文出现时，下一个词都是句号，模型没有理由区分它们，于是它们的嵌入被推到了一起。“我”和“你”也类似：后面都可以接“吃”“喜欢”“学”，只是“我”更常学 AI、“你”更常学推理，所以相似但不完全相同。
+
+有意思的是“小猫”和“小狗”并没有靠在一起。在这份语料里，小猫吃鱼，小狗吃骨头，作为前文时它们引出的下一个词不同，模型必须把它们区分开。
+
+这就是嵌入的“含义”的本质：**两个词的嵌入相近，是因为它们在上下文中的作用相近。**语言学里有一句老话：要了解一个词，就看它周围的词（分布假说）。大模型在海量文本上训练，嵌入学到的是一种比我们这个小例子丰富得多的“作用”：词性、意思、情感色彩、领域……每一种都对应向量空间里的某些方向。
+
+### 到了大模型里
+
+Llama-3-8B 的嵌入表是 128256 × 4096，约 5.25 亿个参数，用 BF16 存约 0.98 GiB。每个 token 被表示成 4096 维空间里的一个点。
+
+查表本身几乎不花计算：每个 token 只是从显存里读出 4096 个数，8 KiB。和后面动辄几千万次乘加的线性层相比，可以忽略不计。但整张表必须放在显存里，因为下一个 token 是什么，事先不知道。多卡推理用张量并行时，嵌入表通常也会按词表切开，分到各张卡上。
+
+嵌入表还有一个“镜像”：模型最后的输出层要把一个 4096 维的向量变成 128256 个词的打分，它的权重也是 4096 × 128256。有的模型让这两张表共用同一份参数，叫**权重绑定**，能省下一份参数；Llama-3-8B 没有绑定，两张表各自训练，合起来约 10.5 亿个参数。权重绑定的细节见[第五步：拼成完整的模型](/posts/llm-study-notes-inference-full-model/)。
+
+### 容易混淆的地方
+
+1. **嵌入的单独一维一般没有明确的意思。**我们说“意思相近的词向量相近”，指的是整个向量的方向和距离，而不是“第 3 维代表动物”。训练只关心整体效果，含义通常分散在很多维度的组合里。
+2. **同一个词，嵌入永远是同一个向量。**“苹果”不管出现在“我吃苹果”还是“苹果发布了新手机”里，查表查出来的都是同一行。区分这两种意思，是后面的注意力层的工作（见[第四步](/posts/llm-study-notes-inference-transformer-block/)）：它根据上下文，把每个词的向量改造成“在这句话里”的意思。
+3. **嵌入里没有位置信息。**“我爱你”和“你爱我”查出来的是同一组向量，只是顺序不同。模型怎么知道谁在前、谁在后，要靠位置编码和 RoPE（见第四步）。
+
+查完表为什么要乘 √d_model，以及训练时为什么要随机丢掉一些数，见[第三步：最基础的两个模块](/posts/llm-study-notes-inference-linear-embedding/)。
+
+
 ## 自测：分词过关了吗
 
 先自己答，答完再对答案。
