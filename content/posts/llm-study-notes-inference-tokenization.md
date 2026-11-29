@@ -382,6 +382,36 @@ TinyLM 的嵌入表是随机生成的，“我”的向量 (0.7, −0.6, −0.9,
 
 这就是嵌入的“含义”的本质：**两个词的嵌入相近，是因为它们在上下文中的作用相近。**语言学里有一句老话：要了解一个词，就看它周围的词（分布假说）。大模型在海量文本上训练，嵌入学到的是一种比我们这个小例子丰富得多的“作用”：词性、意思、情感色彩、领域……每一种都对应向量空间里的某些方向。
 
+
+### 模型学到的就是统计规律
+
+上面那个小模型是怎么训练的？**看前两个词，预测下一个词。**它的输出不是一个词，而是一个概率分布：词表里每个 token 各有一个概率，加起来是 1，也就是 $P$(下一个 token | 前面所有的 token)。点一个前缀，看模型给出的概率，和语料里数出来的频率对照一下：
+
+<div style="border:1px solid #888;padding:14px;border-radius:8px;">
+<button onclick="showFreq('f0')" style="padding:6px 12px;margin:2px;cursor:pointer;">。 。</button>
+<button onclick="showFreq('f1')" style="padding:6px 12px;margin:2px;cursor:pointer;">我 吃</button>
+<button onclick="showFreq('f2')" style="padding:6px 12px;margin:2px;cursor:pointer;">小猫 吃</button>
+<button onclick="showFreq('f3')" style="padding:6px 12px;margin:2px;cursor:pointer;">我 学</button>
+<button onclick="showFreq('f4')" style="padding:6px 12px;margin:2px;cursor:pointer;">你 学</button>
+<div class="freq-panel" id="freq-f0" style="display:none;margin-top:10px;"><strong>前缀“。 。”（句子开头，前面不够两个词，用句号补齐）：</strong><br>模型：我 0.416、你 0.25、小猫 0.167<br>语料：24 句话里 10 句以“我”开头、6 句以“你”开头、4 句以“小猫”开头，也就是 10/24、6/24、4/24。</div>
+<div class="freq-panel" id="freq-f1" style="margin-top:10px;"><strong>前缀“我 吃”：</strong><br>模型：苹果 0.501、香蕉 0.499<br>语料：“我 吃”后面是苹果 2 次、香蕉 2 次，也就是 2/4、2/4。</div>
+<div class="freq-panel" id="freq-f2" style="display:none;margin-top:10px;"><strong>前缀“小猫 吃”：</strong><br>模型：鱼 1.0<br>语料：小猫只吃过鱼，3/3。</div>
+<div class="freq-panel" id="freq-f3" style="display:none;margin-top:10px;"><strong>前缀“我 学”：</strong><br>模型：AI 0.667、推理 0.333<br>语料：“我学 AI”出现 2 次、“我学推理”1 次，也就是 2/3、1/3。</div>
+<div class="freq-panel" id="freq-f4" style="display:none;margin-top:10px;"><strong>前缀“你 学”：</strong><br>模型：推理 0.666、AI 0.334<br>语料：和“我 学”正好反过来，“你学推理”2 次、“你学 AI”1 次，也就是 2/3、1/3。</div>
+<p>模型给出的概率，几乎就是语料里的频率。训练的结果，是让模型记住了“什么后面跟着什么、跟多少次”的统计规律。</p>
+</div>
+<script>
+function showFreq(id){
+  document.querySelectorAll('.freq-panel').forEach(function(e){ e.style.display='none'; });
+  document.getElementById('freq-'+id).style.display='block';
+}
+</script>
+
+**这个小模型有个明显的局限：它只看最后两个词。**把前缀拼成“我 喜欢 小猫 。 小猫 吃”，更早的词全部变淡，它只看“小猫 吃”。如果语料里有“小猫 在 河边 吃”这样隔了几个词的句子，它就无能为力了。真实的大模型能看前面几千、几万甚至上百万个 token，这正是注意力机制要解决的问题，见第四步。
+
+还有一点值得先记下：就算模型完全学会了这些频率，“我 吃”后面是苹果还是香蕉，仍然只能五五开，每次都要付出 $-\ln 0.5 \approx 0.69$ 的损失。语言本身就是不确定的，损失不可能降到 0。交叉熵和困惑度的具体算法，留给大模型训练那部分再算。
+
+
 ### 到了大模型里
 
 Llama-3-8B 的嵌入表是 128256 × 4096，约 5.25 亿个参数，用 BF16 存约 0.98 GiB。每个 token 被表示成 4096 维空间里的一个点。
