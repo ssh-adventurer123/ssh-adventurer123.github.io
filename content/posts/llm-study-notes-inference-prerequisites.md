@@ -79,57 +79,11 @@ description: "大模型推理的先修：数学、Python、PyTorch 与 Tensor �
 
 例子：$f(x) = x^2$，输入 2 输出 4，输入 -2 输出 4。输入变，输出跟着变，这就是映射。
 
-### 导数与梯度：能算出来才算懂
+### 向量：一串有顺序的数
 
-导数是单变量函数在某点的变化率。梯度是多元函数对每个变量求偏导组成的向量，指向函数值上升最快的方向。模型训练靠梯度反向传播更新参数，推理时不更新参数，但要看懂公式必须先懂它。
+#### 演示 1：水果向量
 
-#### 演示 1：导数，拖动滑块看变化率
-
-<div style="border:1px solid #888;padding:12px;border-radius:8px;">
-<label>x = <span id="deriv-x-val">2</span> <input id="deriv-x" type="range" min="-3" max="3" step="0.5" value="2" style="width:200px;"></label>
-<p id="deriv-out">f(x) = x² = 4，f'(x) = 2x = 4。x 每增加一点点，f 大约增加 4 倍那么多。</p>
-</div>
-<script>
-(function(){
-  var s=document.getElementById('deriv-x');
-  s.addEventListener('input', function(){
-    var x=parseFloat(s.value);
-    document.getElementById('deriv-x-val').textContent=x;
-    document.getElementById('deriv-out').textContent='f(x) = x² = '+(x*x)+ '，f\'(x) = 2x = '+(2*x)+'。x 每增加一点点，f 大约增加 '+(2*x)+' 倍那么多。';
-  });
-})();
-</script>
-
-#### 演示 2：梯度下降，点一步走一步
-
-损失 $L(w) = w^2$，起点 $w = 5$。梯度是 $2w$，更新是 $w \leftarrow w - lr \times 2w$。学习率太大就发散，太小就走得慢，点一点试试。
-
-<div style="border:1px solid #888;padding:12px;border-radius:8px;">
-<label>学习率 lr = <span id="gd-lr-val">0.1</span> <input id="gd-lr" type="range" min="0.01" max="1.1" step="0.01" value="0.1" style="width:200px;"></label>
-<button id="gd-step" style="padding:6px 12px;cursor:pointer;">走一步</button>
-<button id="gd-reset" style="padding:6px 12px;cursor:pointer;">回到 w=5</button>
-<p id="gd-out">w = 5，损失 L = 25</p>
-</div>
-<script>
-(function(){
-  var w=5, lr=0.1;
-  var out=document.getElementById('gd-out');
-  function render(){ out.textContent='w = '+w.toFixed(3)+'，损失 L = w² = '+(w*w).toFixed(3)+'，梯度 2w = '+(2*w).toFixed(3); }
-  document.getElementById('gd-lr').addEventListener('input', function(){ lr=parseFloat(this.value); document.getElementById('gd-lr-val').textContent=lr; });
-  document.getElementById('gd-step').addEventListener('click', function(){ w=w-lr*2*w; render(); });
-  document.getElementById('gd-reset').addEventListener('click', function(){ w=5; render(); });
-  render();
-})();
-</script>
-
-### 向量与矩阵
-
-向量是一维数字序列，对应一个 token 的词向量。矩阵是二维数字表格，对应模型权重。数据通过矩阵乘法完成特征变换，是 Transformer 的运算基础。
-
-
-#### 向量：一串有顺序的数
-
-<p><b>演示：</b>点下面的按钮，看水果向量怎么变。苹果是 (7, 4)：甜度 7、酸度 4。</p>
+<p>点下面的按钮，看水果向量怎么变。苹果是 (7, 4)：甜度 7、酸度 4。</p>
 <div class="demo">
 <button id="ch1-vec-apple">苹果 (7, 4)</button>
 <button id="ch1-vec-sugar">加糖：苹果 + (2, 0)</button>
@@ -188,7 +142,7 @@ description: "大模型推理的先修：数学、Python、PyTorch 与 Tensor �
 <tr><td>词表里每个词一个向量</td><td>128256 × 4096 × 2 字节</td><td>≈ <b>0.98 GiB</b></td></tr>
 </tbody></table>
 <p>还有一个容易混淆的点：<b>“4096 维向量”在 NumPy 里是“1 维数组”</b>。向量的维度说的是它有几个分量；数组的维数说的是它有几个轴。一个 4096 维的向量是形状为 (4096,) 的一维数组；而词向量表 E 是二维数组，形状 (6, 4)。</p>
-#### 演示 3：向量点积，一项一项算
+#### 演示 2：向量点积，一项一项算
 
 $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\times6 = 32$。点积越大，两个向量越“像”，这就是注意力分数的雏形。
 
@@ -214,9 +168,11 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 </script>
 
 
-#### 点积与余弦相似度：方向比长度更重要
+### 点积与余弦相似度：方向比长度更重要
 
-<p><b>演示：</b>三篇文章，点按钮比较哪一对更像。左边的数是距离，右边的数是余弦相似度，看两种量法给出的答案一不一样。</p>
+#### 演示 3：三篇文章
+
+<p>点按钮比较哪一对更像。左边的数是距离，右边的数是余弦相似度，看两种量法给出的答案一不一样。</p>
 <div class="demo">
 <table><thead><tr><th>文章</th><th>“GPU”出现次数</th><th>“美食”出现次数</th><th>向量</th></tr></thead><tbody>
 <tr><td>GPU 短文</td><td>4</td><td>1</td><td>(4, 1)</td></tr>
@@ -244,7 +200,7 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 <p style="text-align:center;font-size:18px;"><i><b>a</b></i>·<i><b>b</b></i> = |<i><b>a</b></i>| |<i><b>b</b></i>| cos θ</p>
 <p>推导只用三步。第一步，对 <i><b>a</b></i>、<i><b>b</b></i> 和第三条边 |<i><b>a</b></i> − <i><b>b</b></i>| 组成的三角形用余弦定理：|<i><b>a</b></i> − <i><b>b</b></i>|² = |<i><b>a</b></i>|² + |<i><b>b</b></i>|² − 2|<i><b>a</b></i>||<i><b>b</b></i>|cos θ。第二步，换一种方法算左边：长度的平方就是各分量平方之和，展开 (<i>a</i><sub>1</sub>−<i>b</i><sub>1</sub>)² + (<i>a</i><sub>2</sub>−<i>b</i><sub>2</sub>)²，归类后得到 |<i><b>a</b></i>|² + |<i><b>b</b></i>|² − 2(<i><b>a</b></i>·<i><b>b</b></i>)。第三步，两个式子左边一样、|<i><b>a</b></i>|² + |<i><b>b</b></i>|² 也一样，于是 2(<i><b>a</b></i>·<i><b>b</b></i>) = 2|<i><b>a</b></i>||<i><b>b</b></i>|cos θ，两边除以 2 就得到了结论。几何上，|<i><b>b</b></i>|cos θ 是 <i><b>b</b></i> 在 <i><b>a</b></i> 方向上的“影子长度”（投影），所以点积就是“<i><b>a</b></i> 的长度 × <i><b>b</b></i> 在 <i><b>a</b></i> 上的投影”。点积为 0 表示互相垂直，点积为负表示大致反向。</p>
 <p>想只比较方向，就把长度的影响除掉，得到<b>余弦相似度</b>：cos θ = (<i><b>a</b></i>·<i><b>b</b></i>) ÷ (|<i><b>a</b></i>| |<i><b>b</b></i>|)，取值范围是 −1 到 1：1 表示方向完全相同，0 表示互相垂直，−1 表示方向完全相反。不管向量本身有多长，结果都落在这个范围里。</p>
-<h3>演示：在 TinyLM 的词向量上算一遍</h3>
+#### 演示 4：在 TinyLM 的词向量上算一遍
 <p>“我”= (0.7, −0.6, −0.9, 0.3)，“推理”= (0.7, 0.3, −0.8, −0.4)。点“下一步”，一项一项算点积，再算余弦相似度。</p>
 <div class="demo">
 <button id="ch1-dot-play">▶ 播放</button>
@@ -284,7 +240,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
   render();
 })();
 </script>
-<p><b>演示：</b>6 个词两两之间的余弦相似度，点任意一格，看是哪两个词、值是多少。</p>
+#### 演示 5：6×6 相似度表
+
+<p>6 个词两两之间的余弦相似度，点任意一格，看是哪两个词、值是多少。</p>
 <div class="demo">
 <table id="ch1-cos-table"></table>
 <p id="ch1-cos-out">点一格。比如“我”和“推理”是 0.59。</p>
@@ -317,7 +275,11 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 </script>
 <p>这张表有三个特点：对角线上全是 1；表是对称的，“我”对“推理”和“推理”对“我”是同一个数，因为点积交换顺序结果不变；有些格子是负数，比如“我”和“AI”是 −0.49，说明这两个向量大致反向。但要提醒一句：<b>这些数字目前没有语义上的意义</b>。TinyLM 的词向量是随机生成的，还没有经过训练，“我”和“推理”余弦相似度高只是巧合。经过训练的模型里，意思相近的词，余弦相似度会明显更高。</p>
 <p><b>大模型为什么偏爱点积？</b>第一是便宜：一个 d 维的点积只要 d 次乘法和 d−1 次加法，约 2d 次运算，4096 维算一次约 8192 次，没有开方也没有除法。第二是适合成批计算：矩阵乘法本质上就是一大张点积表，GPU 上有专门的硬件单元做这件事。第三是长度有时也是信息：注意力机制用点积给“每个词该关注哪些词”打分，向量的长度也会影响打分，模型会在训练中学会利用这一点。计算量会以一种很有意思的方式增长：注意力里每个词都要和每个词做一次点积，输入 s=1000 个词时，每层要算 1000² × 32 个头 × 2 × 128 ≈ <b>8.2×10⁹ FLOPs</b>，32 层约 <b>2.6×10¹¹ FLOPs</b>。输入长度变成 10 倍，点积个数变成 100 倍，因为它和 s² 成正比——长文本推理又慢又贵，这里埋下了第一个伏笔。</p>
-#### 演示 4：矩阵乘法，点结果格子看它怎么来
+### 矩阵乘法
+
+矩阵是二维数字表格，对应模型权重。数据通过矩阵乘法完成特征变换，是 Transformer 的运算基础。
+
+#### 演示 6：矩阵乘法，点结果格子看它怎么来
 
 <div id="matmul-demo" style="border:1px solid #888;padding:12px;border-radius:8px;">
 <p>A (2×3) × B (3×2) = C (2×2)。点 C 里任意一格，看它是怎么算的。</p>
@@ -350,7 +312,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 
 ### 线性变换：矩阵对空间做了什么
 
-<p><b>演示：</b>点下面的预设，看整个平面怎么变。浅灰色是原来的方格，绿色是变换后的网格，绿色箭头是 (1, 0) 的新位置（W 的第 1 行），琥珀色箭头是 (0, 1) 的新位置（W 的第 2 行），浅绿色是单位正方形变换后的样子，字母 F 用来看清平面有没有被翻转。</p>
+#### 演示 7：线性变换
+
+<p>点下面的预设，看整个平面怎么变。浅灰色是原来的方格，绿色是变换后的网格，绿色箭头是 (1, 0) 的新位置（W 的第 1 行），琥珀色箭头是 (0, 1) 的新位置（W 的第 2 行），浅绿色是单位正方形变换后的样子，字母 F 用来看清平面有没有被翻转。</p>
 <div class="demo">
 <button class="ch1-lt-preset" data-w="2,0,0,1" data-name="横向拉伸">横向拉伸</button>
 <button class="ch1-lt-preset" data-w="0.866,0.5,-0.5,0.866" data-name="旋转 30°">旋转 30°</button>
@@ -408,7 +372,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 
 ### 指数、对数与 softmax：分数怎么变成概率
 
-<p><b>演示：</b>TinyLM 读到“我”之后，给 6 个词打了分。点“下一步”，一步一步把分数变成概率；再点温度按钮，看分布变尖还是变平。</p>
+#### 演示 8：把分数变成概率
+
+<p>TinyLM 读到“我”之后，给 6 个词打了分。点“下一步”，一步一步把分数变成概率；再点温度按钮，看分布变尖还是变平。</p>
 <div class="demo">
 <button id="ch1-sm-play">▶ 播放</button>
 <button id="ch1-sm-next">下一步</button>
@@ -476,7 +442,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 
 ### 概率与采样：切尺子法
 
-<p><b>演示：</b>下面是一根 1 米长的尺子，按每个词的概率切成 6 段。点“抽一次”，随机扎一针 u，落在谁的段里就选谁；点“抽很多次”，看各词被选中的频率怎么一点点接近概率。</p>
+#### 演示 9：切尺子法
+
+<p>下面是一根 1 米长的尺子，按每个词的概率切成 6 段。点“抽一次”，随机扎一针 u，落在谁的段里就选谁；点“抽很多次”，看各词被选中的频率怎么一点点接近概率。</p>
 <div class="demo">
 <div id="ch1-ruler" style="display:flex;width:100%;border:1px solid #888;border-radius:4px;overflow:hidden;"></div>
 <p id="ch1-ruler-labels" style="font-size:13px;color:#555;"></p>
@@ -541,8 +509,10 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 <p>一个<b>概率分布</b>说的是：一件事有哪几种可能的结果，每种结果的可能性有多大。它必须满足两个条件：每个概率都在 0 到 1 之间；所有概率加起来正好等于 1。计算机能直接提供的随机数，是 [0, 1) 上均匀分布的随机数 u，落在 0 到 1 之间任何一个位置的可能性都完全相等。怎么用它按指定的概率去抽词？想象一根 1 米长的尺子，按每个词的概率依次切成 6 段，谁的概率大、谁占的线段就长；然后闭着眼睛往尺子上随机扎一针 u，扎到哪一段就选哪个词：先算累积概率，“我”占 [0, 0.4666)，“我+爱”到 0.6742，再加“学”到 0.7355，再加 AI 到 0.8119，再加“推理”到 0.869，全部加完正好到 1；u=0.3 落在第一段选“我”，u=0.7 落在第三段选“学”，u=0.95 落在最后一段选“&lt;eos&gt;”。这个办法在数学上叫逆变换采样，是所有采样器的底层原理。</p>
 <p>单独抽一次，结果是随机的。可抽很多次之后，每个词被选中的<b>频率</b>（实际出现的次数 ÷ 总次数）会越来越接近它原本的<b>概率</b>，这叫<b>大数定律</b>。用固定的随机种子抽三组：抽 10 次，“我”的频率 0.3，“爱”0.3，AI 一次都没抽到，和概率差得很远；抽 100 次，“我”0.42，“爱”0.19，大致接近了；抽 10000 次，“我”0.468，“爱”0.206，和真实概率只差千分之几。这提醒我们：用模型生成一次回答，看到的只是一次抽样的偶然结果，不能代表模型的全部能力。</p>
 <p>计算机里的“随机数”其实是用一个确定的数学公式算出来的一串数，只是看起来没有规律，叫<b>伪随机数</b>。公式的起点叫<b>随机种子</b>。种子相同，算出来的随机数序列就完全相同，抽样结果也就一模一样。调试、复现实验时固定种子非常有用；在线推理服务里一般每个请求用不同的种子，有的 API 允许用户自己指定 seed，以便复现同一个回答。还有两个容易混淆的点：<b>概率高不等于一定被选中</b>，“我”的概率 0.47 的意思是大约一半的时候被选中，另一半选的是别的词；<b>频率不等于概率</b>，频率是抽样的统计结果，会随抽样次数波动，概率是分布本身的性质。</p>
-<h3>分布有多“不确定”：熵</h3>
+<h4>分布有多“不确定”：熵</h4>
 <p>有的分布很确定（一个词占了 99%，几乎没有悬念），有的分布很分散（6 个词概率都差不多，完全猜不到下一个是啥）。怎么用一个数衡量这种“不确定程度”？信息论里用的是<b>熵</b>：H = −Σ p<sub>i</sub> ln p<sub>i</sub>。−ln p<sub>i</sub> 可以理解成“看到结果 i 时有多吃惊”（概率越小越吃惊），把每种结果的吃惊程度按它出现的概率加权平均，就是“平均有多吃惊”，也就是熵。只有一个词可能（p=1，其余为 0）时，熵为 0，毫无悬念；n 个词完全均匀时，熵最大，等于 ln n。上面这组 6 个词的分布，熵是 <b>1.479</b>，最大可能是 ln 6 = 1.792，说明它比较分散、模型对下一个词并不笃定。</p>
+#### 演示 10：熵的对比条
+
 <div class="demo">
 <div style="display:flex;align-items:center;gap:8px;"><span style="width:180px;">这组分布的熵 1.479</span><div class="bar" style="width:330px;"></div></div>
 <div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><span style="width:180px;">6 个词均匀时最大 ln6=1.792</span><div class="bar" style="width:400px;background:#93c5fd;"></div></div>
@@ -551,7 +521,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 
 ### 浮点数与精度：数在计算机里怎么存
 
-<p><b>演示：</b>点下面的按钮，看同一个数在不同格式下实际存成了什么。</p>
+#### 演示 11：同一个数，不同格式
+
+<p>点下面的按钮，看同一个数在不同格式下实际存成了什么。</p>
 <div class="demo">
 <button class="ch1-fp-num" data-n="0.1">0.1</button>
 <button class="ch1-fp-num" data-n="pi">π</button>
@@ -585,7 +557,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 <tr><td>FP4 E2M1</td><td>4</td><td>2</td><td>1</td><td>6</td><td>0.5</td></tr>
 </tbody></table>
 <p><b>浮点数是怎么存的？</b>思路和中学的科学计数法完全一样：把一个数写成“有效数字 × 底数的若干次方”，让小数点可以“浮动”。计算机用二进制，任何一个非零二进制数总能写成 1.xxxx × 2<sup>指数</sup> 的形式，既然小数点前面永远是 1，那就干脆省掉不存，只存小数点后面的部分。于是<b>一个浮点数拆成三段来存：符号（1 位）、指数（若干位）、尾数（若干位）</b>。指数可正可负，为了不用额外再存一个正负号，硬件约定把实际指数加上一个固定的偏移量 bias（比如 8 位指数时 bias=127），统一存成非负整数；读出来时再减去 bias。拼起来，一个浮点数代表的值就是 (−1)<sup>符号</sup> × (1 + 尾数 ÷ 2<sup>尾数位数</sup>) × 2<sup>指数 − bias</sup>。</p>
-<p><b>演示：</b>0.1 的 FP32 位表示，点一段看它是什么。</p>
+#### 演示 12：0.1 的 FP32 位表示
+
+<p>点一段看它是什么。</p>
 <div class="demo">
 <button class="ch1-bit" data-t="符号位是 0，表示正数。">符号 0</button>
 <button class="ch1-bit" data-t="指数位是 01111011，十进制 123，减去 bias 127 得 −4。">指数 01111011</button>
@@ -616,7 +590,9 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 
 ### 计算量与 FLOPs：先学会算账
 
-<p><b>演示：</b>FLOPs 计算器。输入矩阵的尺寸，算一次矩阵乘法要做多少次运算；也可以直接点预设。</p>
+#### 演示 13：FLOPs 计算器
+
+<p>输入矩阵的尺寸，算一次矩阵乘法要做多少次运算；也可以直接点预设。</p>
 <div class="demo">
 <label>s（token 数）<input id="ch1-flop-s" type="number" value="4" style="width:70px;"></label>
 <label>k（输入维度）<input id="ch1-flop-k" type="number" value="4" style="width:70px;"></label>
@@ -658,11 +634,54 @@ $a = [1, 2, 3]$，$b = [4, 5, 6]$，点积 $a \cdot b = 1\times4 + 2\times5 + 3\
 <p><b>从计算量到时间：为什么算得快却跑得慢。</b>H100 按 989 TFLOPS 算：处理一段 1000 个 token 的提示，计算量 1000×15.0 GFLOP=15.0 TFLOP，满算力只要 <b>15.2 毫秒</b>；生成 1 个 token，计算量 15.0 GFLOP，满算力只要 <b>15.2 微秒</b>。可实际上，在 H100 上生成 1 个 token 要花好几毫秒，比这个估算慢了上百倍。为什么？因为计算器里还有另一笔账：<b>搬运数据的时间</b>。生成 1 个 token 时，只做了 15.0 GFLOP 的计算，却要把 Llama-3-8B 的 16 GB 权重全部从显存里读进计算单元一遍。GPU 算得极快，但从显存搬数据的通道带宽有限（H100 约 3.35 TB/s，读 16 GB 就要约 4.8 毫秒），计算单元 99% 的时间都在干等数据搬过来。计算量只是故事的一半，另一半是数据搬运——第七步已经讲过这笔账。</p>
 <p><b>估算的套路。</b>看到一个新模型，先问参数量 N：推理每个 token 约 2N。再除以硬件的算力和利用率，就立刻得到了时间的量级。这个粗算在后面会用无数次。稀疏的模型要看激活参数：MoE 模型每个 token 只挑一部分专家来算，DeepSeek-V3 总共 6710 亿参数，每个 token 只激活约 370 亿，计算量就按 370 亿来算。还有一点要分清：<b>参数量 ≠ 计算量</b>。参数量是存多少个数，计算量是算多少次。一个 token 的计算量约是参数量的 2 倍；处理 s 个 token，就是 2N×s。</p>
 <p>训练每个 token 约 6N、总计算量 6NT 的部分，留给训练子项目，这里不展开。</p>
+### 导数与梯度：能算出来才算懂
+
+导数是单变量函数在某点的变化率。梯度是多元函数对每个变量求偏导组成的向量，指向函数值上升最快的方向。模型训练靠梯度反向传播更新参数，推理时不更新参数，但要看懂公式必须先懂它。把它放在 0.1 的最后，是因为推理本身用不上导数——它是为以后看训练准备的。
+
+#### 演示 14：导数，拖动滑块看变化率
+
+<div style="border:1px solid #888;padding:12px;border-radius:8px;">
+<label>x = <span id="deriv-x-val">2</span> <input id="deriv-x" type="range" min="-3" max="3" step="0.5" value="2" style="width:200px;"></label>
+<p id="deriv-out">f(x) = x² = 4，f'(x) = 2x = 4。x 每增加一点点，f 大约增加 4 倍那么多。</p>
+</div>
+<script>
+(function(){
+  var s=document.getElementById('deriv-x');
+  s.addEventListener('input', function(){
+    var x=parseFloat(s.value);
+    document.getElementById('deriv-x-val').textContent=x;
+    document.getElementById('deriv-out').textContent='f(x) = x² = '+(x*x)+ '，f\'(x) = 2x = '+(2*x)+'。x 每增加一点点，f 大约增加 '+(2*x)+' 倍那么多。';
+  });
+})();
+</script>
+
+#### 演示 15：梯度下降，点一步走一步
+
+损失 $L(w) = w^2$，起点 $w = 5$。梯度是 $2w$，更新是 $w \leftarrow w - lr \times 2w$。学习率太大就发散，太小就走得慢，点一点试试。
+
+<div style="border:1px solid #888;padding:12px;border-radius:8px;">
+<label>学习率 lr = <span id="gd-lr-val">0.1</span> <input id="gd-lr" type="range" min="0.01" max="1.1" step="0.01" value="0.1" style="width:200px;"></label>
+<button id="gd-step" style="padding:6px 12px;cursor:pointer;">走一步</button>
+<button id="gd-reset" style="padding:6px 12px;cursor:pointer;">回到 w=5</button>
+<p id="gd-out">w = 5，损失 L = 25</p>
+</div>
+<script>
+(function(){
+  var w=5, lr=0.1;
+  var out=document.getElementById('gd-out');
+  function render(){ out.textContent='w = '+w.toFixed(3)+'，损失 L = w² = '+(w*w).toFixed(3)+'，梯度 2w = '+(2*w).toFixed(3); }
+  document.getElementById('gd-lr').addEventListener('input', function(){ lr=parseFloat(this.value); document.getElementById('gd-lr-val').textContent=lr; });
+  document.getElementById('gd-step').addEventListener('click', function(){ w=w-lr*2*w; render(); });
+  document.getElementById('gd-reset').addEventListener('click', function(){ w=5; render(); });
+  render();
+})();
+</script>
+
 ## 0.2 Python 基础
 
 Python 是一门计算机编程语言。先看一个能点的演示，再看要点，完整代码折在下面，输出在注释里。
 
-#### 演示 5：列表分片，拖动看取到谁
+#### 演示 16：列表分片，拖动看取到谁
 
 <div style="border:1px solid #888;padding:12px;border-radius:8px;">
 <p>arr = [1, 2, 3, 4, 5]</p>
@@ -829,7 +848,7 @@ print(f"网络输出形状：{output.shape}")   # torch.Size([3, 2])
 - **Sequence 维度**：RMSNorm、FFN 等“逐位置”操作，在序列的每个 token 上独立执行。一个 token 算自己的，不看别的 token。
 - **Head 维度**：多头注意力中，注意力计算在每个头上独立批量执行。每个头看关系的角度不同。
 
-#### 演示 6：Tensor 三维图，点 batch / seq / head 看它管哪一块
+#### 演示 17：Tensor 三维图，点 batch / seq / head 看它管哪一块
 
 形状是 (batch=2, seq=3, d_model=4)，d_model=4 再拆成 head=2、每头 d=2。下面点一个模式，看高亮的是哪一块。
 
@@ -889,7 +908,7 @@ print(f"网络输出形状：{output.shape}")   # torch.Size([3, 2])
 
 先看演示：选 batch，再点结果格子，看每个 batch 怎么独立算。
 
-#### 演示 7：带 batch 的矩阵乘法，选 batch 再点结果格子
+#### 演示 18：带 batch 的矩阵乘法，选 batch 再点结果格子
 
 <div style="border:1px solid #888;padding:12px;border-radius:8px;">
 <button id="bm-batch0" style="padding:6px 12px;cursor:pointer;">batch 0</button>
@@ -960,7 +979,7 @@ out_ein = einsum(batch_a, w, "b n k, k m -> b n m")
 
 先看演示：点一下，看 (1, 2) 怎么变成 (2, 2)。
 
-#### 演示 8：广播，点一下看 (1, 2) 怎么变成 (2, 2)
+#### 演示 19：广播，点一下看 (1, 2) 怎么变成 (2, 2)
 
 <div style="border:1px solid #888;padding:12px;border-radius:8px;">
 <p>m = [[1, 2], [3, 4]]，v = [[2, 3]]</p>
@@ -1000,7 +1019,7 @@ out_elem = m * v
 
 先看演示：点一行，看它怎么变成一个数。
 
-#### 演示 9：归约求和，点一行算一行
+#### 演示 20：归约求和，点一行算一行
 
 t = [[1, 2], [3, 4], [5, 6]]，沿最后一维求和。点一行，看它变成一个数。
 
@@ -1046,7 +1065,7 @@ sum_last = t.sum(dim=-1)
 
 先看演示：点一下，看 8 维怎么拆成 2 个头。
 
-#### 演示 10：rearrange，8 维怎么拆成 2 个头 × 4 维
+#### 演示 21：rearrange，8 维怎么拆成 2 个头 × 4 维
 
 <div style="border:1px solid #888;padding:12px;border-radius:8px;">
 <p>一个 token 的 8 维向量：[1, 2, 3, 4, 5, 6, 7, 8]</p>
