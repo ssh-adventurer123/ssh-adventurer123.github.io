@@ -47,6 +47,7 @@ header=$(cat <<EOF
 <a class="digest-tab is-active" href="#科技新闻"><span class="digest-dot"></span>早报 07:23</a>
 <a class="digest-tab" href="#ai-论文">AI 论文</a>
 <a class="digest-tab" href="#product-hunt-新品">Product Hunt</a>
+<a class="digest-tab" href="#量化">量化</a>
 <a class="digest-tab" href="#科技博客">科技博客</a>
 </nav>
 <section class="digest-onair">
