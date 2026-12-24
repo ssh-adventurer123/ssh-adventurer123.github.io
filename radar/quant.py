@@ -58,7 +58,7 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ai-news-radar-quant/1.0"
 
 HOURS = 48
 SEEN_DAYS = 7
-PICK_COUNT = 5
+PICK_COUNT = 7
 DETAIL_HEADING = "## 量化"
 INDEX_HEADING = "**量化**"
 NUMBERED_RE = re.compile(r"^\d+\. ")
@@ -344,20 +344,9 @@ def main() -> int:
             items += got
         except Exception as exc:
             print(f"WARN telegram/{channel} failed: {exc}")
-    for idx, (handle, author) in enumerate(X_HANDLES):
-        if idx:
-            time.sleep(20)  # syndication endpoint 429s on bursts
-        for attempt in (1, 2):
-            try:
-                got = fetch_x_syndication(handle, author)
-                print(f"FETCHED x/{handle}: {len(got)}")
-                items += got
-                break
-            except Exception as exc:
-                print(f"WARN x/{handle} attempt {attempt} failed: {exc}")
-                if attempt == 1:
-                    time.sleep(60)
-
+    # Direct X syndication fetch is intentionally not attempted here:
+    # it 429s from shared IPs and retries would stall the workflow.
+    # Blogger tweets arrive via quant-tweets.json (see above).
     rss_items = []
     for url, author in RSS_FEEDS:
         try:
@@ -379,11 +368,12 @@ def main() -> int:
     rss_fresh = [it for it in rss_items if it["when"] >= rss_cutoff and it["url"] not in seen]
     rss_fresh.sort(key=lambda it: it["when"], reverse=True)
     fresh = fresh + rss_fresh
-    picked, used = [], set()
+    picked, used, per_author = [], set(), {}
     for it in fresh:
-        if it["url"] in used:
+        if it["url"] in used or per_author.get(it["author"], 0) >= 2:
             continue
         used.add(it["url"])
+        per_author[it["author"]] = per_author.get(it["author"], 0) + 1
         picked.append(it)
         if len(picked) >= PICK_COUNT:
             break
