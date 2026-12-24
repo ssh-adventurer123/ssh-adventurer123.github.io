@@ -56,6 +56,7 @@ header=$(cat <<EOF
 <div class="digest-host">Wang · 总主持</div>
 <p>$intro</p>
 <div class="digest-highlight">$highlight</div>
+<p class="digest-onair-taste">品味宪章：深水区 Agent 工程 / 多代理 / 推理成本账单 / 开源实测；冷却区 纯公关 / 跑分刷榜 / 标题党。</p>
 </section>
 </div>
 EOF

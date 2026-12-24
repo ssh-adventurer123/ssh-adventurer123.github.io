@@ -145,3 +145,9 @@
 .digest-item + hr {
   display: none;
 }
+
+.digest-onair-taste {
+  color: var(--secondary);
+  font-size: 13px;
+  margin: 10px 0 2px;
+}
