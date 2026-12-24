@@ -46,6 +46,15 @@ from datetime import datetime, timedelta, timezone
 PH_FEED = "https://www.producthunt.com/feed"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "openai/gpt-oss-120b"
+
+def _taste_charter() -> str:
+    """Reader taste charter, appended to ranking prompts when present."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "taste-charter.md")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return "\n\n品味宪章（按此调控选稿权重）：\n" + f.read().split("## 4.")[0].strip()
+    except OSError:
+        return ""
 USER_AGENT = "ai-news-radar-products/1.0"
 
 HOURS = 24            # pool: products launched in the last 24 hours
@@ -150,7 +159,7 @@ def groq_rank(candidates, api_key: str):
             f"Name: {p['name']}\nTagline: {p['tagline']}"
         )
     prompt = (
-        "你是 AI 产品编辑。" + INTERESTS + "\n\n"
+        "你是 AI 产品编辑。" + INTERESTS + _taste_charter() + "\n\n"
         "下面是候选新品（均为 24 小时内在 Product Hunt 上线的产品）。"
         "请选出对该用户最有价值的 3-5 个：优先 AI 相关、有实质功能、"
         "能解决真实问题的产品；避免纯营销、换皮、明显水货。"

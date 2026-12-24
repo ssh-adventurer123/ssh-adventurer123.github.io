@@ -31,6 +31,15 @@ from datetime import datetime, timedelta, timezone
 ARXIV_API = "https://export.arxiv.org/api/query"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "openai/gpt-oss-120b"
+
+def _taste_charter() -> str:
+    """Reader taste charter, appended to ranking prompts when present."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "taste-charter.md")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return "\n\n品味宪章（按此调控选稿权重）：\n" + f.read().split("## 4.")[0].strip()
+    except OSError:
+        return ""
 USER_AGENT = "ai-news-radar-papers/1.0"
 
 # (arXiv category, max results per query) — ordered by relevance to the user.
@@ -135,7 +144,7 @@ def groq_rank(candidates, api_key: str):
             f"Title: {p['title']}\nAbstract: {abstract}"
         )
     prompt = (
-        "你是 AI 研究编辑。用户的研究兴趣：" + INTERESTS + "\n\n"
+        "你是 AI 研究编辑。用户的研究兴趣：" + INTERESTS + _taste_charter() + "\n\n"
         "下面是候选论文（均为一周内 arXiv 新论文）。请选出对该用户最有价值的 3-5 篇："
         "优先与用户兴趣高度相关、有实质性方法或结果、最好有开源代码的论文；"
         "避免纯综述、边角料、明显水文。同等条件下优先更新的论文。\n\n"

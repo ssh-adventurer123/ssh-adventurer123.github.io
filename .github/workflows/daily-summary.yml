@@ -46,6 +46,10 @@ jobs:
       - name: Prepare Horizon config
         working-directory: radar
         run: cp data/config.github.json data/config.json
+      - name: Apply taste charter
+        # Inject radar/taste-charter.md into Horizon profile prompts so
+        # the reader's taste steers scoring. Working copy only.
+        run: python3 radar/apply_taste.py
       - name: Run Horizon
         working-directory: radar
         env:
