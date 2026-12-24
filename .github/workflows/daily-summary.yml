@@ -104,6 +104,9 @@ jobs:
           # this replays our post commit on top instead of failing with
           # "failed to push some refs". If the remote already has the
           # identical post, our commit becomes empty and is dropped.
+          # Discard unstaged working-copy changes (apply_taste rewrites
+          # profile prompts in the runner only) or rebase refuses to run.
+          git checkout -- .
           git pull --rebase origin main
           git push origin main
           # A push made with GITHUB_TOKEN does not trigger other workflows,
