@@ -80,6 +80,9 @@ jobs:
         # 猫姐 via her public Telegram channel, X handles best-effort.
         # Same never-fails-the-run contract.
         run: python3 radar/quant.py
+      - name: Add blogger section
+        # 博主动态 from ai-tweets.json collected that morning.
+        run: python3 radar/bloggers.py
       - name: Box each item in a card
         # Wraps every item in <section class="digest-item"> so the digest
         # CSS can box each news item. Idempotent, never fails the run.

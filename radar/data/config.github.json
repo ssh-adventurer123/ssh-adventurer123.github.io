@@ -43,7 +43,16 @@
       {"name": "Anthropic News", "url": "https://raw.githubusercontent.com/taobojlen/anthropic-rss-feed/main/anthropic_news_rss.xml", "enabled": true, "category": "ai-news", "profile": "tech-news"},
       {"name": "Cloudflare Blog", "url": "https://blog.cloudflare.com/rss/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura"},
       {"name": "GitHub Engineering Blog", "url": "https://github.blog/engineering/feed/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura"},
-      {"name": "Meta Engineering", "url": "https://engineering.fb.com/feed/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura"}
+      {"name": "Meta Engineering", "url": "https://engineering.fb.com/feed/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura"},
+      {"name": "Latent Space", "url": "https://www.latent.space/feed", "enabled": true, "category": "ai-podcast", "profile": "tech-blog"},
+      {"name": "SmolAI AINews", "url": "https://news.smol.ai/rss.xml", "enabled": true, "category": "ai-news", "profile": "tech-news"},
+      {"name": "量子位", "url": "https://www.qbitai.com/feed", "enabled": true, "category": "ai-news-cn", "profile": "tech-news"},
+      {"name": "V2EX 科技讨论", "url": "https://www.v2ex.com/feed/tab/tech.xml", "enabled": true, "category": "community", "profile": "tech-news"},
+      {"name": "少数派", "url": "https://sspai.com/feed", "enabled": true, "category": "tech-cn", "profile": "tech-blog"},
+      {"name": "阮一峰科技周刊", "url": "https://www.ruanyifeng.com/blog/atom.xml", "enabled": true, "category": "tech-weekly", "profile": "tech-blog"},
+      {"name": "Lex Fridman 播客", "url": "https://lexfridman.com/feed/podcast/", "enabled": true, "category": "interview", "profile": "tech-blog"},
+      {"name": "Dwarkesh Podcast", "url": "https://www.dwarkesh.com/feed", "enabled": true, "category": "interview", "profile": "tech-blog"},
+      {"name": "Karpathy 博客", "url": "https://karpathy.github.io/feed.xml", "enabled": true, "category": "ai-blog", "profile": "tech-blog"}
     ],
     "reddit": {
       "enabled": true,
