@@ -1,0 +1,13 @@
+name: Test X syndication
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe syndication endpoint
+        run: |
+          for h in xiaomustock picklecat aleabitoreddit; do
+            echo "== $h"
+            curl -s -m 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" "https://syndication.twitter.com/srv/timeline-profile/screen-name/$h" | head -c 200
+            echo
+          done
