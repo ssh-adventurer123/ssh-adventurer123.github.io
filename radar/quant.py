@@ -327,13 +327,19 @@ def main() -> int:
             items += got
         except Exception as exc:
             print(f"WARN telegram/{channel} failed: {exc}")
-    for handle, author in X_HANDLES:
-        try:
-            got = fetch_x_syndication(handle, author)
-            print(f"FETCHED x/{handle}: {len(got)}")
-            items += got
-        except Exception as exc:
-            print(f"WARN x/{handle} failed: {exc}")
+    for idx, (handle, author) in enumerate(X_HANDLES):
+        if idx:
+            time.sleep(20)  # syndication endpoint 429s on bursts
+        for attempt in (1, 2):
+            try:
+                got = fetch_x_syndication(handle, author)
+                print(f"FETCHED x/{handle}: {len(got)}")
+                items += got
+                break
+            except Exception as exc:
+                print(f"WARN x/{handle} attempt {attempt} failed: {exc}")
+                if attempt == 1:
+                    time.sleep(60)
 
     rss_items = []
     for url, author in RSS_FEEDS:

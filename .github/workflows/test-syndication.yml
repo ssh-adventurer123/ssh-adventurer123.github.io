@@ -5,13 +5,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Probe quant X fetch
+      - name: Probe quant X fetch with spacing
         run: |
           python3 - <<'PY'
-          import sys
+          import sys, time
           sys.path.insert(0, "radar")
           from quant import fetch_x_syndication, X_HANDLES
-          for handle, author in X_HANDLES:
+          for idx, (handle, author) in enumerate(X_HANDLES):
+              if idx:
+                  time.sleep(20)
               try:
                   items = fetch_x_syndication(handle, author)
                   items.sort(key=lambda i: i["when"], reverse=True)
