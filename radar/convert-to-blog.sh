@@ -23,11 +23,48 @@ date=$(TZ=Asia/Shanghai date +%Y-%m-%d)
 target="content/posts/daily-$date.md"
 new_body=$(strip_frontmatter "$newest")
 
+# Digest header: pill tabs + ON AIR intro card (styled by
+# assets/css/extended/digest.css with PaperMod theme variables).
+# Templated from the digest's own counts and top item; no extra model call.
+counts=$(printf '%s\n' "$new_body" | sed -n 's/.*从 \([0-9]*\) 条内容中筛选出 \([0-9]*\) 条.*/\1 \2/p' | head -1)
+total=${counts%% *}
+picked=${counts##* }
+top_title=$(printf '%s\n' "$new_body" | sed -n 's/^1\. \[\([^]]*\)\](#item-tech-news-1).*/\1/p' | head -1)
+top_title=$(printf '%s' "$top_title" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+if [ -n "$counts" ] && [ "$total" != "$picked" ]; then
+  intro="早上好，$date。今天从 $total 条内容里筛出 $picked 条重要资讯，先看科技新闻，再看论文和新品。"
+else
+  intro="早上好，$date。今天的重要资讯已经筛好，先看科技新闻，再看论文和新品。"
+fi
+if [ -n "$top_title" ]; then
+  highlight="先看头条。$top_title"
+else
+  highlight="先看头条。今天的科技新闻都在下面。"
+fi
+header=$(cat <<EOF
+<div class="digest-head">
+<nav class="digest-tabs">
+<a class="digest-tab is-active" href="#科技新闻"><span class="digest-dot"></span>早报 07:23</a>
+<a class="digest-tab" href="#ai-论文">AI 论文</a>
+<a class="digest-tab" href="#product-hunt-新品">Product Hunt</a>
+<a class="digest-tab" href="#科技博客">科技博客</a>
+</nav>
+<section class="digest-onair">
+<div class="digest-onair-label">ON AIR · 开场与快讯精选</div>
+<div class="digest-host">Wang · 总主持</div>
+<p>$intro</p>
+<div class="digest-highlight">$highlight</div>
+</section>
+</div>
+EOF
+)
+
 # Build the full post and compare whole files: the front matter template
 # adds its own blank line, so comparing bare bodies gives false positives.
 tmp=$(mktemp)
 {
   printf -- '---\ntitle: "每日AI动态 - %s"\ndate: %s\ncategories: ["daily-ai-news"]\n---\n\n' "$date" "$date"
+  printf '%s\n\n' "$header"
   printf '%s\n' "$new_body"
 } > "$tmp"
 

@@ -1,0 +1,111 @@
+/* 每日AI动态：胶囊标签 + ON AIR 开场卡 + 快讯式排版
+   颜色全部取 PaperMod 主题变量，跟着站点深/浅色走，不另起一套配色。 */
+
+.digest-head {
+  margin: 8px 0 28px;
+}
+
+.digest-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.digest-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--entry);
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+  box-shadow: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.digest-tab:hover {
+  color: var(--primary);
+  border-color: var(--secondary);
+}
+
+.digest-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--theme);
+  font-weight: 600;
+}
+
+.digest-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex: none;
+}
+
+.digest-onair {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: var(--entry);
+}
+
+.digest-onair-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+
+.digest-host {
+  font-size: 13px;
+  color: var(--secondary);
+  margin-bottom: 8px;
+}
+
+.digest-onair p {
+  margin: 0 0 14px;
+  line-height: 1.8;
+  color: var(--primary);
+}
+
+.digest-highlight {
+  background: var(--theme);
+  border-left: 3px solid var(--primary);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  line-height: 1.65;
+  color: var(--primary);
+}
+
+/* 速递正文：栏目做成快讯式分隔，条目标题降一档，索引更紧凑 */
+.post-single:has(.digest-head) .post-content > blockquote {
+  border: none;
+  padding: 0;
+  margin: 0 0 18px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.post-single:has(.digest-head) .post-content h2 {
+  margin-top: 42px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 22px;
+}
+
+.post-single:has(.digest-head) .post-content h3 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin-top: 30px;
+}
+
+.post-single:has(.digest-head) .post-content ol {
+  line-height: 1.9;
+}
