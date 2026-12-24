@@ -320,6 +320,23 @@ def main() -> int:
         post = f.read()
 
     items = []
+    # Tweets collected each morning by the assistant's browser job
+    # (no-login viewer) into radar/data/quant-tweets.json; X blocks
+    # direct no-login fetches from shared IPs, so this file is the
+    # reliable blogger source. Format: [{author, url, when, text}].
+    tweets_file = os.path.join(script_dir, "data", "quant-tweets.json")
+    if os.path.isfile(tweets_file):
+        try:
+            with open(tweets_file, encoding="utf-8") as f:
+                for row in json.load(f):
+                    when = datetime.fromisoformat(row["when"].replace("Z", "+00:00"))
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    items.append({"author": row["author"], "url": row["url"],
+                                  "when": when, "text": row["text"]})
+            print(f"LOADED {len(items)} collected tweets")
+        except Exception as exc:
+            print(f"WARN quant-tweets.json unreadable: {exc}")
     for channel, author in TELEGRAM_CHANNELS:
         try:
             got = fetch_telegram(channel, author)
