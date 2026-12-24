@@ -31,7 +31,14 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TELEGRAM_CHANNELS = [("picklecati", "猫姐 Pickle Cat")]
-X_HANDLES = [("xiaomustock", "川沐 Trumoo"), ("picklecat", "猫姐 Pickle Cat")]
+X_HANDLES = [
+    ("xiaomustock", "川沐 Trumoo"),
+    ("picklecat", "猫姐 Pickle Cat"),
+    ("WallStreet0Name", "华尔街没有名字"),
+    ("NicTrades", "Nicola Duke"),
+    ("yiqifacai", "一起发财"),
+    ("coolish", "Wei Paul"),
+]
 # RSS fallback (user approved 2026-12-24) so the section has content every
 # day even when the X bloggers cannot be fetched. All verified live that
 # day; Quantocracy posts near-daily, Alpha Architect a few times a week,
@@ -41,6 +48,7 @@ RSS_FEEDS = [
     ("https://alphaarchitect.com/feed/", "Alpha Architect"),
     ("https://robotwealth.com/feed/", "Robot Wealth"),
     ("https://www.financial-hacker.com/feed/", "Financial Hacker"),
+    ("https://moontower.substack.com/feed", "Moontower"),
 ]
 RSS_HOURS = 96
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
