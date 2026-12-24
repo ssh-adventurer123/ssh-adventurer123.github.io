@@ -4,10 +4,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe syndication endpoint
+      - uses: actions/checkout@v6
+      - name: Probe quant X fetch
         run: |
-          for h in xiaomustock picklecat aleabitoreddit; do
-            echo "== $h"
-            curl -s -m 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" "https://syndication.twitter.com/srv/timeline-profile/screen-name/$h" | head -c 200
-            echo
-          done
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "radar")
+          from quant import fetch_x_syndication, X_HANDLES
+          for handle, author in X_HANDLES:
+              try:
+                  items = fetch_x_syndication(handle, author)
+                  items.sort(key=lambda i: i["when"], reverse=True)
+                  print(handle, "OK", len(items), "latest:", items[0]["when"], items[0]["text"][:60].replace("\n", " "))
+              except Exception as e:
+                  print(handle, "FAIL", e)
+          PY

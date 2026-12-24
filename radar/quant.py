@@ -108,34 +108,56 @@ def fetch_telegram(channel: str, author: str):
 
 
 def fetch_x_syndication(handle: str, author: str):
+    """X syndication timeline (the embed endpoint), no login. Rate-limits
+    some shared IPs (the assistant VM gets 429) but GitHub Actions IPs
+    were verified working 2026-12-24, which is where this runs daily."""
     page = fetch(f"https://syndication.twitter.com/srv/timeline-profile/screen-name/{handle}")
     if "Rate limit" in page[:200]:
         raise RuntimeError("syndication rate limited")
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not m:
+        raise RuntimeError("no __NEXT_DATA__ in syndication page")
+    data = json.loads(m.group(1))
+    found = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            text = node.get("full_text") or node.get("text")
+            tid = node.get("id_str") or node.get("id")
+            created = node.get("created_at")
+            if isinstance(text, str) and tid and created:
+                found[str(tid)] = (text, created)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(data)
     items = []
-    # Tweets sit in the embedded JSON; pull id/text/date triples.
-    for m in re.finditer(
-        r'"id_str":"(\d+)".{0,4000}?"full_text":"((?:[^"\\]|\\.)*)"', page, re.S
-    ):
-        tweet_id, raw = m.group(1), m.group(2)
-        try:
-            text = html.unescape(raw.encode().decode("unicode_escape"))
-        except Exception:
+    for tid, (text, created) in found.items():
+        text = re.sub(r"\s+https://t\.co/\w+$", "", text).strip()
+        if len(text) < 10 or text.startswith("RT @"):
             continue
-        dm = re.search(r'"created_at":"([^"]+)"', page[m.end():m.end() + 2000])
         when = None
-        if dm:
+        for fmt in ("%a %b %d %H:%M:%S %z %Y", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ"):
             try:
-                when = datetime.strptime(dm.group(1), "%a %b %d %H:%M:%S %z %Y")
-            except ValueError:
-                when = None
-        if when is None or len(text.strip()) < 10:
+                when = datetime.strptime(created, fmt)
+                break
+            except (ValueError, TypeError):
+                continue
+        if when is None:
             continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
         items.append({
             "author": author,
-            "url": f"https://x.com/{handle}/status/{tweet_id}",
+            "url": f"https://x.com/{handle}/status/{tid}",
             "when": when,
-            "text": text.strip(),
+            "text": text,
         })
+    if not items:
+        raise RuntimeError("no tweets parsed from syndication page")
     return items
 
 
