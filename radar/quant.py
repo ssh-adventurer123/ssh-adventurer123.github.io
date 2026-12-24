@@ -159,11 +159,13 @@ def translate_titles(items, api_key: str):
     rss = [it for it in items if it.get("title")]
     if not rss or not api_key:
         return
-    listing = "\n".join(f"{i + 1}. {it['title']}" for i, it in enumerate(rss))
+    listing = "\n".join(
+        f"{i + 1}. 标题：{it['title']}\n摘要：{excerpt(it['text'], 220)}"
+        for i, it in enumerate(rss))
     payload = {
         "model": GROQ_MODEL,
         "messages": [
-            {"role": "system", "content": "把量化博客文章标题译成简洁中文，只输出 JSON 数组，元素是译文字符串，顺序与输入一致，不要解释。"},
+            {"role": "system", "content": "把量化博客文章的标题和摘要译成简洁中文。只输出 JSON 数组，元素为 {\"title\": 中文标题, \"summary\": 中文摘要}，顺序与输入一致，不要解释。"},
             {"role": "user", "content": listing},
         ],
         "temperature": 0.2,
@@ -176,10 +178,13 @@ def translate_titles(items, api_key: str):
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read())
     content = data["choices"][0]["message"]["content"]
-    titles = json.loads(re.search(r"\[.*\]", content, re.S).group(0))
-    for it, zh in zip(rss, titles):
-        if isinstance(zh, str) and zh.strip():
-            it["title_zh"] = zh.strip()
+    rows = json.loads(re.search(r"\[.*\]", content, re.S).group(0))
+    for it, row in zip(rss, rows):
+        if isinstance(row, dict):
+            if str(row.get("title", "")).strip():
+                it["title_zh"] = str(row["title"]).strip()
+            if str(row.get("summary", "")).strip():
+                it["text_zh"] = str(row["summary"]).strip()
 
 
 def load_seen_urls(posts_dir: str, today) -> set:
@@ -216,7 +221,7 @@ def build_detail_section(picked):
         label = f"{heading}（{item['author']}）" if heading else f"{item['author']} · {stamp}"
         lines.append(f"### [{label}]({item['url']})")
         lines.append("")
-        lines.append(excerpt(item["text"]))
+        lines.append(item.get("text_zh") or excerpt(item["text"]))
         lines.append("")
     return lines
 
