@@ -38,6 +38,7 @@ X_HANDLES = [
     ("NicTrades", "Nicola Duke"),
     ("yiqifacai", "一起发财"),
     ("coolish", "Wei Paul"),
+    ("aleabitoreddit", "Serenity"),
 ]
 # RSS fallback (user approved 2026-12-24) so the section has content every
 # day even when the X bloggers cannot be fetched. All verified live that
