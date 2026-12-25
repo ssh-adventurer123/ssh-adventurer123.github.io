@@ -45,7 +45,7 @@
       {"name": "GitHub Engineering Blog", "url": "https://github.blog/engineering/feed/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura", "fetch_limit": 3},
       {"name": "Meta Engineering", "url": "https://engineering.fb.com/feed/", "enabled": true, "category": "engineering", "profile": "tech-blog", "content_extractor": "trafilatura", "fetch_limit": 3},
       {"name": "Latent Space", "url": "https://www.latent.space/feed", "enabled": true, "category": "ai-podcast", "profile": "tech-blog", "fetch_limit": 3},
-      {"name": "SmolAI AINews", "url": "https://news.smol.ai/rss.xml", "enabled": true, "category": "ai-news", "profile": "tech-news", "fetch_limit": 3},
+      {"name": "SmolAI AINews", "url": "https://news.smol.ai/rss.xml", "enabled": false, "category": "ai-news", "profile": "tech-news", "fetch_limit": 3},
       {"name": "量子位", "url": "https://www.qbitai.com/feed", "enabled": true, "category": "ai-news-cn", "profile": "tech-news", "fetch_limit": 5},
       {"name": "V2EX 科技讨论", "url": "https://www.v2ex.com/feed/tab/tech.xml", "enabled": true, "category": "community", "profile": "tech-news", "fetch_limit": 8},
       {"name": "少数派", "url": "https://sspai.com/feed", "enabled": true, "category": "tech-cn", "profile": "tech-blog", "fetch_limit": 3},
