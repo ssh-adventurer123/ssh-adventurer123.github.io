@@ -56,6 +56,44 @@ _TRACKING_QUERY_PARAMETERS = {
 }
 
 
+# Hard cap on items sent to AI analysis in one run. Groq free tier is
+# 100 requests/day; analysis is 1 request/item, plus topic dedup and
+# enrichment on the selected few. Per-source fetch limits alone summed
+# to 60 RSS items before HN/GitHub, so a busy day could still exhaust
+# the daily quota in a single run (2026-12-25: two runs, 69+67 items,
+# quota gone mid-analysis). 50 leaves headroom for dedup/enrichment.
+MAX_ANALYSIS_ITEMS = 50
+
+
+def cap_items_for_analysis(items: List[ContentItem], limit: int = MAX_ANALYSIS_ITEMS) -> List[ContentItem]:
+    """Trim to ``limit`` items round-robin across sub-sources.
+
+    Round-robin (instead of newest-first or fetch order) keeps a flood
+    from one feed (e.g. V2EX) from crowding out every other source.
+    Within a sub-source, original (newest-first) order is preserved.
+    """
+    if len(items) <= limit:
+        return items
+    buckets: Dict[str, List[ContentItem]] = {}
+    order: List[str] = []
+    for item in items:
+        key = f"{item.source_type.value}/{HorizonOrchestrator._sub_source_label(item)}"
+        if key not in buckets:
+            buckets[key] = []
+            order.append(key)
+        buckets[key].append(item)
+    capped: List[ContentItem] = []
+    while len(capped) < limit:
+        progressed = False
+        for key in order:
+            if buckets[key] and len(capped) < limit:
+                capped.append(buckets[key].pop(0))
+                progressed = True
+        if not progressed:
+            break
+    return capped
+
+
 def _deduplication_url_key(url: str) -> tuple[str, str, str, str, Optional[int], str, str]:
     """Return a conservative URL identity key for cross-source deduplication."""
     parsed = urlsplit(url)
@@ -289,8 +327,14 @@ class HorizonOrchestrator:
                     f"→ {len(merged_items)} unique items\n"
                 )
 
-            # 4. Analyze with AI
-            analyzed_items = await self.analyze_items(merged_items)
+            # 4. Analyze with AI (hard-capped: see MAX_ANALYSIS_ITEMS)
+            capped_items = cap_items_for_analysis(merged_items)
+            if len(capped_items) < len(merged_items):
+                self.console.print(
+                    f"Analysis budget cap: {len(merged_items)} fetched "
+                    f"→ {len(capped_items)} analyzed (round-robin by source)"
+                )
+            analyzed_items = await self.analyze_items(capped_items)
             self.console.print(
                 f"{self.icons['ai']} Analyzed {len(analyzed_items)} items with AI\n"
             )

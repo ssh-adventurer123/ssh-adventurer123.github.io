@@ -173,7 +173,9 @@ class AnthropicClient(AIClient):
 
         api_key = _resolve_api_key(config)
 
-        kwargs = {"api_key": api_key}
+        # No SDK-internal retries: item-level tenacity retry owns that,
+        # and hidden 429 retries waste daily request quota.
+        kwargs = {"api_key": api_key, "max_retries": 0}
         if config.base_url:
             kwargs["base_url"] = config.base_url
 
@@ -267,7 +269,7 @@ class OpenAIClient(AIClient):
         fallback = "no_key" if config.provider == AIProvider.OLLAMA else None
         api_key = _resolve_api_key(config, fallback=fallback)
 
-        kwargs = {"api_key": api_key}
+        kwargs = {"api_key": api_key, "max_retries": 0}
         base_url = self._resolve_base_url(config)
         if base_url:
             kwargs["base_url"] = base_url
