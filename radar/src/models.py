@@ -320,6 +320,7 @@ class RSSSourceConfig(BaseModel):
     category: Optional[str] = None
     content_extractor: Optional[str] = None
     profile: ProfileRoute = None
+    fetch_limit: Optional[int] = None
 
 
 class RedditSubredditConfig(BaseModel):

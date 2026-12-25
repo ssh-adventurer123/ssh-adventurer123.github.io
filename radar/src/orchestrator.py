@@ -313,9 +313,10 @@ class HorizonOrchestrator:
             # 6. Search related stories + enrich with background knowledge (2nd AI pass)
             enrichment_result = await self.enrich_items(important_items)
             if enrichment_result.status == "failure":
-                raise RuntimeError(
-                    f"Enrichment failed for all {len(important_items)} selected items: "
-                    + ", ".join(enrichment_result.failed_ids)
+                # Non-fatal: summarizer falls back to analysis summaries.
+                # (2026-12-25: Groq RPD limit killed the whole digest here.)
+                self.console.print(
+                    "Enrichment failed for all items; continuing with analysis summaries"
                 )
 
             # 7. Generate and save daily summaries for each configured language
