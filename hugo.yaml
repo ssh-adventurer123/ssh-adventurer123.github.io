@@ -1,6 +1,6 @@
 # 个人博客配置 —— 照着 hobbytp 那种 Hugo + GitHub Pages 结构做的简化版
 # 改名字只改下面 title / params.author 这一处就行
-baseURL: "https://ssh-adventurer123.github.io/"
+baseURL: "https://wrq-adventurer.github.io/"
 languageCode: zh-cn
 timeZone: Asia/Shanghai
 defaultContentLanguage: zh-cn
@@ -40,7 +40,7 @@ params:
     Content: "日拱一卒"
   socialIcons:
     - name: github
-      url: "https://github.com/ssh-adventurer123"
+      url: "https://github.com/wrq-adventurer"
 
 # 顶部菜单：顺序照着 hobbytp 左边栏来的
 # 每日AI动态是外链，指向你已有的新闻雷达站，原站不动、定时不动
@@ -65,5 +65,5 @@ menu:
       url: /categories/daily-ai-news/
       weight: 17
     - name: 我的开源
-      url: https://github.com/ssh-adventurer123?tab=repositories
+      url: https://github.com/wrq-adventurer?tab=repositories
       weight: 18

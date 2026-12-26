@@ -91,8 +91,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "ssh-adventurer123"
-          git config user.email "ssh-adventurer123@users.noreply.com"
+          git config user.name "wrq-adventurer"
+          git config user.email "wrq-adventurer@users.noreply.com"
           git add content/posts/daily-*.md
           if git diff --cached --quiet; then
             echo "No new post, nothing to commit."
