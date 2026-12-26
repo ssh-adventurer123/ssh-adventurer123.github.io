@@ -78,7 +78,10 @@ jobs:
       - name: Add quant section
         # 量化 section from the X bloggers the user follows, no login:
         # 猫姐 via her public Telegram channel, X handles best-effort.
-        # Same never-fails-the-run contract.
+        # Same never-fails-the-run contract. GROQ key needed so RSS
+        # titles/summaries get translated to Chinese (user requirement).
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: python3 radar/quant.py
       - name: Add blogger section
         # 博主动态 from ai-tweets.json collected that morning.
