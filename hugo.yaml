@@ -64,6 +64,12 @@ menu:
     - name: 每日AI动态
       url: /categories/daily-ai-news/
       weight: 17
+    - name: 信源
+      url: /sources/
+      weight: 17
+    - name: 投喂
+      url: /feed-in/
+      weight: 18
     - name: 我的开源
       url: https://github.com/wrq-adventurer?tab=repositories
-      weight: 18
+      weight: 19

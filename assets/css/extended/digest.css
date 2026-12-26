@@ -151,3 +151,11 @@
   font-size: 13px;
   margin: 10px 0 2px;
 }
+
+
+.digest-actions { display: flex; gap: 8px; margin: 0 0 12px; }
+.digest-action {
+  padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--entry); color: var(--primary); font-size: 14px;
+  text-decoration: none; box-shadow: 0 2px 0 var(--border);
+}

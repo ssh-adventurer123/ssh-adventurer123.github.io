@@ -51,6 +51,7 @@ header=$(cat <<EOF
 <a class="digest-tab" href="#科技博客">科技博客</a>
 <a class="digest-tab" href="#博主动态">博主动态</a>
 </nav>
+<div class="digest-actions"><a class="digest-action" href="/sources/">信源</a><a class="digest-action" href="/feed-in/">投喂</a></div>
 <section class="digest-onair">
 <div class="digest-onair-label">ON AIR · 开场与快讯精选</div>
 <div class="digest-host">Wang · 总主持</div>
