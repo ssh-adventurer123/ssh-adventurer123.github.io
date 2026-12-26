@@ -153,7 +153,7 @@
 }
 
 
-.digest-actions { display: flex; gap: 8px; margin: 0 0 12px; }
+.digest-meta-actions { display: inline-flex; gap: 8px; margin-left: 12px; vertical-align: middle; }
 .digest-action {
   padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--entry); color: var(--primary); font-size: 14px;
